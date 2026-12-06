@@ -25,10 +25,11 @@ setNote20:
 
 remoteBuildAAB: # make remoteBuildAAB message="something"
 	@echo "Building the project remotely..."
-	@set NODE_ENV=production; npx eas-cli build -p android --profile production --message "$(message)"
+	@set NODE_ENV=production; set USE_LOCAL_ENV_FILE=1; npx expo config --json; npx eas-cli build -p android --profile production --message "$(message)"
 
-
-	
+localBuildAAB:
+	@echo "Building the project locally..."
+	@cd android; ./gradlew assembleRelease
 
 buildProduction:
 	@echo "Building the project locally..."

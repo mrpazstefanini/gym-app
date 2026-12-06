@@ -111,7 +111,21 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
-    }
+    
+        release {
+            def credsFile = rootProject.file('../credentials.json')
+            if (!credsFile.exists()) {
+                throw new GradleException("credentials.json não encontrado")
+            }
+            def creds = new groovy.json.JsonSlurper().parse(credsFile)
+            def ks = creds.android.keystore
+            def ksFile = new File(rootProject.projectDir.parentFile, ks.keystorePath)
+            storeFile ksFile
+            storePassword ks.keystorePassword
+            keyAlias ks.keyAlias
+            keyPassword ks.keyPassword ?: ks.keystorePassword
+        }
+}
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
@@ -119,7 +133,7 @@ android {
         release {
             // Caution! In production, you need to generate your own keystore file.
             // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds

@@ -144,6 +144,7 @@ module.exports = ({ config }) => {
     },
 
     plugins: [
+      "./plugins/withReleaseSigning",
       "./plugins/withGoogleServices",
       ["./plugins/withStripeInit", { publishableKey: stripeInitialKey }],
       [
@@ -186,8 +187,8 @@ module.exports = ({ config }) => {
       [
         "expo-video",
         {
-          supportsBackgroundPlayback: true,
-          supportsPictureInPicture: true,
+          supportsBackgroundPlayback: false,
+          supportsPictureInPicture: false,
         },
       ],
     ],
