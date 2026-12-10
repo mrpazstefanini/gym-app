@@ -65,6 +65,36 @@ export default function useStyles() {
         borderColor: colors.white,
         shadowColor: colors.black,
       },
+      icons: {
+        color: colors.tint,
+      },
+      popupBackground: {
+        backgroundColor: hexToRgba(colors.background, 0.8),
+      },
+      androidNote: {
+        backgroundColor: colors.backgroundSecondary,
+      },
+      androidNoteText: {
+        color: colors.tint,
+      },
+      title: {
+        color: colors.tint,
+      },
+      note: {
+        color: colors.text,
+      },
+      acceptButton: {
+        backgroundColor: colors.notification.success,
+      },
+      declineButton: {
+        backgroundColor: colors.notification.danger,
+      },
+      acceptText: {
+        color: colors.text,
+      },
+      body: {
+        color: colors.text,
+      }
     };
   }, [colors]);
 

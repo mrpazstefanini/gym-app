@@ -80,6 +80,7 @@ export default function useRunning(exercise?: IExercise) {
   const { colors, customStyle } = useStyles();
 
   // ── Estado ──────────────────────────────────────────────────────────────────
+  const [showLocationDisclosure, setShowLocationDisclosure] = useState(false);
   const [location, setLocation] = useState<LocationObjectCoords | null>(null);
   const [routeCoordinates, setRouteCoordinates] = useState<
     LocationCoordsWithTimestamp[]
@@ -109,6 +110,8 @@ export default function useRunning(exercise?: IExercise) {
   const [completedSegments, setCompletedSegments] = useState<any[]>([]);
 
   // ── Refs ────────────────────────────────────────────────────────────────────
+  const permissionRequestedRef = useRef(false);
+  const locationInitializedRef = useRef(false);
   const mapRef = useRef<MapView | null>(null);
   const isRunningRef = useRef(false);
   const locationSubscription = useRef<LocationSubscription | null>(null);
@@ -175,7 +178,7 @@ export default function useRunning(exercise?: IExercise) {
 
     // ✅ Regra 1: Movimento detectado com tempo adequado
     if (distanceKm >= config.minDist && timeDeltaS >= config.minTime) {
-      console.log(
+      log(
         `[Validation] ✅ Regra 1: ${distMeters.toFixed(1)}m >= ${(config.minDist * 1000).toFixed(1)}m E ${timeDeltaS.toFixed(1)}s >= ${config.minTime}s`,
       );
       return { shouldAddPoint: true, shouldCountDistance: true };
@@ -183,7 +186,7 @@ export default function useRunning(exercise?: IExercise) {
 
     // ✅ Regra 2: Velocidade GPS indica movimento (mais permissiva)
     if (speedKmh >= MOVEMENT_CONFIG.MIN_SPEED_KMPH && distanceKm > 0) {
-      console.log(
+      log(
         `[Validation] ✅ Regra 2: speed ${speedKmh.toFixed(1)} km/h >= ${MOVEMENT_CONFIG.MIN_SPEED_KMPH} km/h E dist > 0`,
       );
       return { shouldAddPoint: true, shouldCountDistance: true };
@@ -193,14 +196,14 @@ export default function useRunning(exercise?: IExercise) {
     if (timeDeltaS >= config.forceTime) {
       const minDistForCount = 0.05; // 5cm em metros
       const shouldCountDist = distMeters >= minDistForCount;
-      console.log(
+      log(
         `[Validation] ⏰ Regra 3 (força): ${timeDeltaS.toFixed(1)}s >= ${config.forceTime}s | ` +
           `countDist=${shouldCountDist} (${distMeters.toFixed(1)}m >= ${minDistForCount}m)`,
       );
       return { shouldAddPoint: true, shouldCountDistance: shouldCountDist };
     }
 
-    console.log(
+    log(
       `[Validation] ❌ Rejeitado: dist=${distMeters.toFixed(1)}m, time=${timeDeltaS.toFixed(1)}s, speed=${speedKmh.toFixed(1)} km/h`,
     );
     return { shouldAddPoint: false, shouldCountDistance: false };
@@ -355,11 +358,48 @@ export default function useRunning(exercise?: IExercise) {
 
       lastBgSyncRef.current = Date.now();
     } catch (e) {
-      console.error("[syncFromStorage] Erro:", e);
+      log("[syncFromStorage] Erro:", e);
     }
   }, [setupWazeCamera]);
 
   // ── Atualização de localização (foreground) ─────────────────────────────────
+
+  const initializeLocation = useCallback(async () => {
+    if (locationInitializedRef.current) {
+      log("[initializeLocation] Já inicializado, ignorando.");
+      return;
+    }
+
+    try {
+      const pos = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.BestForNavigation,
+      });
+
+      locationInitializedRef.current = true;
+
+      setLocation(pos.coords);
+      setInitialLocation(pos.coords);
+
+      if (pos.coords.heading) {
+        setHeading(pos.coords.heading);
+        lastGoodHeading.current = pos.coords.heading;
+      }
+
+      // ✅ setupWazeCamera já verifica se mapRef.current existe internamente
+      // Se o mapa ainda não estiver pronto, o useEffect[mapReady] vai centralizar depois
+      setupWazeCamera(
+        pos.coords.latitude,
+        pos.coords.longitude,
+        pos.coords.heading ?? 0,
+      );
+
+      log("[initializeLocation] ✅ Localização inicial obtida.");
+    } catch (e) {
+      log("[initializeLocation] Erro:", e);
+      // ✅ Permite tentar de novo se falhar
+      locationInitializedRef.current = false;
+    }
+  }, [setupWazeCamera]);
 
   const handleLocationUpdate = useCallback(
     (newCoord: LocationObjectCoords) => {
@@ -367,7 +407,7 @@ export default function useRunning(exercise?: IExercise) {
         newCoord.accuracy !== null &&
         newCoord.accuracy > MOVEMENT_CONFIG.MAX_ACCURACY_M
       ) {
-        console.log(`[FG] ⚠️ Precisão ruim: ${newCoord.accuracy.toFixed(1)}m`);
+        log(`[FG] ⚠️ Precisão ruim: ${newCoord.accuracy.toFixed(1)}m`);
         return;
       }
 
@@ -401,7 +441,7 @@ export default function useRunning(exercise?: IExercise) {
       );
 
       if (!isRunningRef.current) {
-        console.log("[FG] ⏸️ Não está correndo, ignorando update");
+        log("[FG] ⏸️ Não está correndo, ignorando update");
         return;
       }
 
@@ -416,7 +456,7 @@ export default function useRunning(exercise?: IExercise) {
           const timeDeltaS = (now - (last.timestamp || now)) / 1000;
 
           // ✅ LOGS DETALHADOS DE DEBUG
-          console.log(
+          log(
             `[FG DEBUG] ` +
               `dist: ${(distanceIncKm * 1000).toFixed(1)}m | ` +
               `time: ${timeDeltaS.toFixed(1)}s | ` +
@@ -433,7 +473,7 @@ export default function useRunning(exercise?: IExercise) {
             true,
           );
 
-          console.log(
+          log(
             `[FG DEBUG] Validation: addPoint=${validation.shouldAddPoint}, countDist=${validation.shouldCountDistance}`,
           );
 
@@ -443,7 +483,7 @@ export default function useRunning(exercise?: IExercise) {
               distanceRef.current = newDist;
               setDistance(newDist);
 
-              console.log(
+              log(
                 `[FG] ✅ +${(distanceIncKm * 1000).toFixed(1)}m | ` +
                   `Total: ${newDist.toFixed(3)}km | ` +
                   `Speed: ${finalSpeed.toFixed(1)} km/h | ` +
@@ -468,7 +508,7 @@ export default function useRunning(exercise?: IExercise) {
                 }
               }
             } else {
-              console.log(
+              log(
                 `[FG] 📍 Ponto adicionado mas distância não contada: ` +
                   `${(distanceIncKm * 1000).toFixed(1)}m em ${timeDeltaS.toFixed(1)}s | ` +
                   `Speed: ${finalSpeed.toFixed(1)} km/h | ` +
@@ -476,14 +516,14 @@ export default function useRunning(exercise?: IExercise) {
               );
             }
           } else {
-            console.log(
+            log(
               `[FG] ⏭️ Rejeitado: ${(distanceIncKm * 1000).toFixed(1)}m em ${timeDeltaS.toFixed(1)}s | ` +
                 `Speed: ${finalSpeed.toFixed(1)} km/h | ` +
                 `Motivo: Não passou em nenhuma regra`,
             );
           }
         } else {
-          console.log("[FG] 📍 Primeiro ponto registrado");
+          log("[FG] 📍 Primeiro ponto registrado");
         }
 
         return updated;
@@ -517,13 +557,11 @@ export default function useRunning(exercise?: IExercise) {
 
               if (validation.shouldCountDistance) {
                 stored.distance = distanceRef.current;
-                console.log(
+                log(
                   `[FG Storage] 💾 Salvo: +${(distKm * 1000).toFixed(1)}m | Total: ${stored.distance.toFixed(3)}km`,
                 );
               } else {
-                console.log(
-                  `[FG Storage] 💾 Ponto salvo sem acumular distância`,
-                );
+                log(`[FG Storage] 💾 Ponto salvo sem acumular distância`);
               }
 
               stored.lastUpdate = Date.now();
@@ -541,7 +579,7 @@ export default function useRunning(exercise?: IExercise) {
             );
           }
         } catch (e) {
-          console.error("[handleLocationUpdate] Erro ao persistir:", e);
+          log("[handleLocationUpdate] Erro ao persistir:", e);
         }
       })();
 
@@ -582,15 +620,21 @@ export default function useRunning(exercise?: IExercise) {
   // ── Iniciar rastreamento ────────────────────────────────────────────────────
 
   const startLocationTracking = async () => {
+    // Check foreground permission
     const { status: fg } = await Location.getForegroundPermissionsAsync();
     if (fg !== "granted") {
-      Alert.alert("Permissão negada", "Precisamos de acesso à localização.");
+      Alert.alert("Permission denied", "Location access required.");
       return;
     }
+
+    // Check background permission
+    const { status: bg } = await Location.getBackgroundPermissionsAsync();
+    const hasBackground = bg === "granted";
 
     const startTime = startTimeRef.current || Date.now();
     startTimeRef.current = startTime;
 
+    // Save initial data to AsyncStorage
     const initialData: RunningData = {
       coordinates: routeCoordinatesRef.current,
       distance: distanceRef.current,
@@ -604,16 +648,21 @@ export default function useRunning(exercise?: IExercise) {
       JSON.stringify(initialData),
     );
 
-    // ✅ Foreground: MUITO mais frequente
+    // ─── Foreground subscription ───────────────────────────────────────────
+    if (locationSubscription.current) {
+      locationSubscription.current.remove();
+      locationSubscription.current = null;
+    }
+
     const sub = await Location.watchPositionAsync(
       {
         accuracy: Location.Accuracy.BestForNavigation,
-        timeInterval: 300, // ✅ 300ms (era 500ms)
-        distanceInterval: 0.1, // ✅ 10cm (era 20cm)
+        timeInterval: 300,
+        distanceInterval: 0.1,
       },
       (loc) => {
-        console.log(
-          `[FG GPS] Novo ponto: lat=${loc.coords.latitude.toFixed(6)}, ` +
+        log(
+          `[FG GPS] lat=${loc.coords.latitude.toFixed(6)}, ` +
             `lng=${loc.coords.longitude.toFixed(6)}, ` +
             `speed=${((loc.coords.speed ?? 0) * 3.6).toFixed(1)} km/h, ` +
             `accuracy=${loc.coords.accuracy?.toFixed(1)}m`,
@@ -623,32 +672,53 @@ export default function useRunning(exercise?: IExercise) {
     );
     locationSubscription.current = sub;
 
-    // ✅ Background
-    try {
-      const hasStarted =
-        await Location.hasStartedLocationUpdatesAsync(LOCATION_TRACKING);
-      if (hasStarted) {
-        await Location.stopLocationUpdatesAsync(LOCATION_TRACKING);
-      }
+    // ─── Background task (only if permission granted) ──────────────────────
+    if (hasBackground) {
+      try {
+        const hasStarted =
+          await Location.hasStartedLocationUpdatesAsync(LOCATION_TRACKING);
+        if (hasStarted) {
+          await Location.stopLocationUpdatesAsync(LOCATION_TRACKING);
+          // Small delay to ensure clean stop
+          await new Promise((r) => setTimeout(r, 300));
+        }
 
-      await Location.startLocationUpdatesAsync(LOCATION_TRACKING, {
-        accuracy: Location.Accuracy.BestForNavigation,
-        timeInterval: 500, // ✅ 500ms (era 1000ms)
-        distanceInterval: 0.3, // ✅ 30cm (era 50cm)
-        foregroundService: {
-          notificationTitle: "Corrida em andamento",
-          notificationBody: "Rastreando sua localização",
-          notificationColor: "#FF6600",
-          killServiceOnDestroy: false,
-        },
-        activityType: Location.ActivityType.Fitness,
-        showsBackgroundLocationIndicator: true,
-        pausesUpdatesAutomatically: false,
-        deferredUpdatesInterval: 500,
-        deferredUpdatesDistance: 0.3,
-      });
-    } catch (e) {
-      console.error("[startLocationTracking] Bg task error:", e);
+        await Location.startLocationUpdatesAsync(LOCATION_TRACKING, {
+          accuracy: Location.Accuracy.BestForNavigation,
+          timeInterval: 500,
+          distanceInterval: 0.3,
+          foregroundService: {
+            notificationTitle: "🏃 Run in progress",
+            notificationBody: "Tracking your location...",
+            notificationColor: "#FF6600",
+            killServiceOnDestroy: false, // ← keeps alive when app is killed
+          },
+          activityType: Location.ActivityType.Fitness,
+          showsBackgroundLocationIndicator: true, // ← blue bar on iOS
+          pausesUpdatesAutomatically: false, // ← never auto-pause
+          deferredUpdatesInterval: 500,
+          deferredUpdatesDistance: 0.3,
+        });
+
+        log("[startLocationTracking] ✅ Background task started");
+      } catch (e) {
+        log("[startLocationTracking] Background task error:", e);
+      }
+    } else {
+      log(
+        "[startLocationTracking] ⚠️ No background permission - foreground only",
+      );
+      Alert.alert(
+        "Limited tracking",
+        "Run tracking will pause when you lock the screen. " +
+          "To enable full tracking, go to Settings > Apps > GymApp > Permissions > Location > Allow all the time.",
+        [{ text: "OK" }],
+      );
+    }
+
+    // ─── Timer ────────────────────────────────────────────────────────────
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
     }
 
     timerRef.current = setInterval(() => {
@@ -657,12 +727,9 @@ export default function useRunning(exercise?: IExercise) {
         setElapsedTime(elapsed);
         elapsedTimeRef.current = elapsed;
 
-        // ✅ Recalcula pace a cada segundo com tempo e distância reais
         if (distanceRef.current > 0 && elapsed > 0) {
           const p = calculateCurrentPace(distanceRef.current, elapsed);
-          if (p !== DEFAULT_TIME) {
-            setPace(p);
-          }
+          if (p !== DEFAULT_TIME) setPace(p);
         }
       }
     }, 1000);
@@ -687,7 +754,7 @@ export default function useRunning(exercise?: IExercise) {
         await Location.stopLocationUpdatesAsync(LOCATION_TRACKING);
       }
     } catch (e) {
-      console.error("[stopLocationTracking] Bg task stop error:", e);
+      log("[stopLocationTracking] Bg task stop error:", e);
     }
 
     // Para timer
@@ -796,11 +863,11 @@ export default function useRunning(exercise?: IExercise) {
     // ✅ Pace final correto: tempo total / distância total
     const finalPace = calculateCurrentPace(finalDistance, finalElapsed);
 
-    console.log("=== MÉTRICAS FINAIS ===");
-    console.log(`Distância: ${finalDistance.toFixed(4)} km`);
-    console.log(`Tempo: ${finalElapsed}s`);
-    console.log(`Pace calculado: ${finalPace} min/km`);
-    console.log(
+    log("=== MÉTRICAS FINAIS ===");
+    log(`Distância: ${finalDistance.toFixed(4)} km`);
+    log(`Tempo: ${finalElapsed}s`);
+    log(`Pace calculado: ${finalPace} min/km`);
+    log(
       `Verificação: ${finalElapsed}s / ${finalDistance.toFixed(4)}km = ${(finalElapsed / finalDistance).toFixed(1)}s/km`,
     );
 
@@ -859,7 +926,7 @@ export default function useRunning(exercise?: IExercise) {
 
         // Se estava correndo quando o app foi morto, restaura o estado
         if (stored.isRunning) {
-          console.log("[RESTORE] Restaurando corrida em andamento...");
+          log("[RESTORE] Restaurando corrida em andamento...");
 
           // Restaura coordenadas
           setRouteCoordinates(stored.coordinates);
@@ -891,7 +958,7 @@ export default function useRunning(exercise?: IExercise) {
           setTimeout(async () => {
             try {
               if (AppState.currentState !== "active") {
-                console.warn("[RESTORE] App not active yet, skipping restore");
+                log("[RESTORE] App not active yet, skipping restore");
                 return;
               }
 
@@ -902,12 +969,12 @@ export default function useRunning(exercise?: IExercise) {
                 [{ text: "OK" }],
               );
             } catch (e) {
-              console.error("[RESTORE] Erro ao reiniciar tracking:", e);
+              log("[RESTORE] Erro ao reiniciar tracking:", e);
             }
           }, 3000); // ← Aguarda 1s para garantir que tudo está pronto
         }
       } catch (e) {
-        console.error("[RESTORE] Erro ao restaurar estado:", e);
+        log("[RESTORE] Erro ao restaurar estado:", e);
       }
     };
 
@@ -922,7 +989,7 @@ export default function useRunning(exercise?: IExercise) {
         appStateRef.current = next;
 
         if (prev !== "active" && next === "active" && isRunningRef.current) {
-          console.log("[AppState] Voltou ao foreground, sincronizando...");
+          log("[AppState] Voltou ao foreground, sincronizando...");
           await syncFromStorage();
         }
       },
@@ -932,42 +999,147 @@ export default function useRunning(exercise?: IExercise) {
 
   // ── Permissões e localização inicial ───────────────────────────────────────
 
-  useEffect(() => {
-    (async () => {
-      const { status: fg } = await Location.requestForegroundPermissionsAsync();
-      if (fg !== "granted") {
+  // ── requestPermissions com guards ─────────────────────────────────────────
+
+  const requestPermissions = useCallback(async (): Promise<boolean> => {
+    if (permissionRequestedRef.current) {
+      log("[requestPermissions] Already requested, skipping.");
+      return false;
+    }
+    permissionRequestedRef.current = true;
+
+    log("[requestPermissions] Checking permissions...");
+
+    // 1. Check foreground
+    let { status: fgStatus } = await Location.getForegroundPermissionsAsync();
+
+    if (fgStatus !== "granted") {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      fgStatus = status;
+
+      if (fgStatus !== "granted") {
         Alert.alert(
-          "Permissão negada",
-          "Não é possível acessar sua localização",
+          "Permission denied",
+          "Location access is required for run tracking.",
         );
-        return;
+        permissionRequestedRef.current = false;
+        return false;
       }
-      await Location.requestBackgroundPermissionsAsync();
+    }
 
-      const pos = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.BestForNavigation,
-      });
+    log("[requestPermissions] ✅ Foreground OK");
 
-      setLocation(pos.coords);
-      setInitialLocation(pos.coords);
-      if (pos.coords.heading) {
-        setHeading(pos.coords.heading);
-        lastGoodHeading.current = pos.coords.heading;
-      }
+    // 2. Check background
+    const { status: bgStatus } = await Location.getBackgroundPermissionsAsync();
 
-      if (mapReady) {
+    if (bgStatus === "granted") {
+      log("[requestPermissions] ✅ Background already granted");
+      await initializeLocation();
+      return true;
+    }
+
+    // 3. Show disclosure before requesting background
+    // initializeLocation will be called by handleDisclosureAccept/Decline
+    log("[requestPermissions] ⏳ Showing disclosure");
+    setShowLocationDisclosure(true);
+    return false;
+  }, [initializeLocation]);
+
+  // ── handleDisclosureAccept atualizado ─────────────────────────────────────
+
+  const handleDisclosureAccept = useCallback(async () => {
+    setShowLocationDisclosure(false);
+
+    console.log(
+      "[handleDisclosureAccept] Solicitando background permission...",
+    );
+
+    // No Android 10+, isso ABRE AS CONFIGURAÇÕES DO SISTEMA — é comportamento normal
+    // O usuário precisa selecionar "Permitir o tempo todo" manualmente
+    const { status } = await Location.requestBackgroundPermissionsAsync();
+
+    console.log(`[handleDisclosureAccept] Background status: ${status}`);
+
+    if (status !== "granted") {
+      Alert.alert(
+        "Rastreamento limitado",
+        "Sem permissão de background, o rastreamento pausará quando você sair do app. " +
+          "Para ativar, vá em Configurações > Aplicativos > gym-app > Permissões > Localização > Permitir o tempo todo.",
+        [{ text: "OK" }],
+      );
+    }
+
+    // Inicializa localização independente do resultado do background
+    await initializeLocation();
+  }, [initializeLocation]);
+
+  const handleDisclosureDecline = useCallback(async () => {
+    setShowLocationDisclosure(false);
+
+    Alert.alert(
+      "Funcionalidade limitada",
+      "O rastreamento será pausado quando você sair do app.",
+      [{ text: "OK" }],
+    );
+
+    // Inicializa localização mesmo sem background
+    await initializeLocation();
+  }, [initializeLocation]);
+
+  // ── useEffect atualizado ──────────────────────────────────────────────────
+
+  // ── useEffect principal — executa UMA VEZ ao montar ──────────────────────
+  useEffect(() => {
+    requestPermissions();
+
+    return () => {
+      stopLocationTracking();
+    };
+  }, []); // ← array vazio: NUNCA re-executa
+
+  // ── useEffect separado — só cuida da câmera quando mapReady muda ─────────
+  useEffect(() => {
+    if (!mapReady) return;
+
+    // Se já temos localização (veio antes do mapa ficar pronto), centraliza
+    if (location) {
+      setupWazeCamera(
+        location.latitude,
+        location.longitude,
+        lastGoodHeading.current,
+      );
+      return;
+    }
+
+    // Se o mapa ficou pronto mas localização ainda não chegou,
+    // tenta buscar agora (caso initializeLocation tenha falhado antes do mapa)
+    (async () => {
+      try {
+        const { status } = await Location.getForegroundPermissionsAsync();
+        if (status !== "granted") return;
+
+        const pos = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.BestForNavigation,
+        });
+
+        setLocation(pos.coords);
+        setInitialLocation(pos.coords);
+
+        if (pos.coords.heading) {
+          setHeading(pos.coords.heading);
+          lastGoodHeading.current = pos.coords.heading;
+        }
+
         setupWazeCamera(
           pos.coords.latitude,
           pos.coords.longitude,
           pos.coords.heading ?? 0,
         );
+      } catch (e) {
+        log("[mapReady effect] Erro ao obter localização:", e);
       }
     })();
-
-    return () => {
-      stopLocationTracking();
-    };
-  }, [mapReady]);
+  }, [mapReady]); // ← só câmera, sem permissões
 
   // ── Busca / Direções ────────────────────────────────────────────────────────
 
@@ -1057,13 +1229,6 @@ export default function useRunning(exercise?: IExercise) {
     setSearchQuery("");
   };
 
-  // useEffect(() => {
-  //   const delay = setTimeout(() => {
-  //     if (searchQuery.trim().length > 2) handleSearch();
-  //   }, 500);
-  //   return () => clearTimeout(delay);
-  // }, [searchQuery]);
-
   // ── MapReady ────────────────────────────────────────────────────────────────
 
   const handleMapReady = () => {
@@ -1120,5 +1285,8 @@ export default function useRunning(exercise?: IExercise) {
     selectDestination,
     setSearchQuery,
     setShowSearchResults,
+    showLocationDisclosure,
+    handleDisclosureAccept,
+    handleDisclosureDecline,
   };
 }

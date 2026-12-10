@@ -6,12 +6,12 @@ import { AppMessagesEnum } from "@/shared/enum/AppMessagesEnum";
 import { Button } from "../Button";
 import { SeverityEnum } from "@/shared/enum/SeverityEnum";
 import { Ionicons } from "@expo/vector-icons";
-import Input from "../Input";
 import Text from "../Text";
 import { styles } from "./styles";
 import useRunning, { height } from "./UseRunning";
 import { formatDistance } from "@/shared/utils/formatDistance";
 import { IExercise } from "@/shared/models/IExercise";
+import { LocationPermissionDisclosure } from "./LocationPermissionDisclosure";
 
 type RunningProps = {
   exercise?: IExercise;
@@ -22,6 +22,7 @@ export default function Running({ exercise }: RunningProps) {
 
   return (
     <View style={styles.container}>
+      <LocationPermissionDisclosure visible={hook.showLocationDisclosure} onAccept={hook.handleDisclosureAccept} onDecline={hook.handleDisclosureDecline} /> 
       <MapView
         ref={hook.mapRef}
         style={styles.map}

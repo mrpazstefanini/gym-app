@@ -1,4 +1,5 @@
 import * as TaskManager from "expo-task-manager";
+import * as Location from "expo-location";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { calculateDistance } from "@/shared/utils/calculateDistance";
 import { LocationObjectCoords } from "expo-location";
@@ -34,7 +35,6 @@ const isValidMovement = (
 ): { shouldAddPoint: boolean; shouldCountDistance: boolean } => {
   const distMeters = distanceKm * 1000;
 
-  // Regra 1: Movimento com distância e tempo adequados
   if (
     distanceKm >= BG_CONFIG.MIN_DISTANCE_KM &&
     timeDeltaS >= BG_CONFIG.MIN_TIME_S
@@ -42,42 +42,65 @@ const isValidMovement = (
     return { shouldAddPoint: true, shouldCountDistance: true };
   }
 
-  // Regra 2: Velocidade GPS indica movimento
   if (speedKmh >= BG_CONFIG.MIN_SPEED_KMPH && distanceKm > 0) {
     return { shouldAddPoint: true, shouldCountDistance: true };
   }
 
-  // Regra 3: Força update (conta se >= 5cm)
   if (timeDeltaS >= BG_CONFIG.FORCE_UPDATE_S) {
-    const shouldCountDist = distMeters >= 5; // 5cm
+    const shouldCountDist = distMeters >= 5;
     return { shouldAddPoint: true, shouldCountDistance: shouldCountDist };
   }
 
   return { shouldAddPoint: false, shouldCountDistance: false };
 };
 
+// ─── Format helpers for notification ─────────────────────────────────────────
+
+const formatDistanceNotification = (km: number): string => {
+  if (km < 1) return `${(km * 1000).toFixed(0)}m`;
+  return `${km.toFixed(2)}km`;
+};
+
+const formatTimeNotification = (startTime: number): string => {
+  const elapsed = Math.floor((Date.now() - startTime) / 1000);
+  const h = Math.floor(elapsed / 3600);
+  const m = Math.floor((elapsed % 3600) / 60);
+  const s = elapsed % 60;
+  if (h > 0) return `${h}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+  return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+};
+
+const formatPace = (distanceKm: number, startTime: number): string => {
+  if (distanceKm <= 0.001) return "--:--";
+  const elapsed = (Date.now() - startTime) / 1000;
+  const paceSeconds = elapsed / distanceKm;
+  if (paceSeconds > 1800) return "--:--";
+  const mins = Math.floor(paceSeconds / 60);
+  const secs = Math.floor(paceSeconds % 60);
+  return `${mins}:${secs.toString().padStart(2, "0")} min/km`;
+};
+
+// ─── Task Definition ──────────────────────────────────────────────────────────
+
 TaskManager.defineTask(
   LOCATION_TRACKING,
   async ({ data, error }: { data: any; error: any }) => {
     if (error) {
-      console.error("[BG Task] Erro:", error);
+      console.error("[BG Task] Error:", error);
       return;
     }
 
-    if (!data?.locations?.length) {
-      return;
-    }
+    if (!data?.locations?.length) return;
 
     const newCoord: LocationObjectCoords = data.locations[0].coords;
     const speedKmh = Math.max(0, (newCoord.speed ?? 0) * 3.6);
 
+    // Filter bad accuracy
     if (
       newCoord.accuracy !== null &&
       newCoord.accuracy > BG_CONFIG.MAX_ACCURACY
     ) {
-      console.log(
-        `[BG] ⚠️ Precisão ruim: ${newCoord.accuracy.toFixed(1)}m (speed: ${speedKmh.toFixed(1)} km/h)`,
-      );
+      console.log(`[BG] ⚠️ Bad accuracy: ${newCoord.accuracy?.toFixed(1)}m`);
       return;
     }
 
@@ -88,13 +111,12 @@ TaskManager.defineTask(
       let runningData: RunningData;
       try {
         runningData = JSON.parse(raw);
-      } catch (parseError) {
-        console.error("[BG] Erro ao fazer parse:", parseError);
+      } catch {
         return;
       }
 
       if (!runningData.isRunning) {
-        console.log("[BG] Corrida pausada");
+        console.log("[BG] Run paused, skipping");
         return;
       }
 
@@ -105,6 +127,8 @@ TaskManager.defineTask(
         ...newCoord,
         timestamp: now,
       };
+
+      let didUpdate = false;
 
       if (coords.length > 0) {
         const last = coords[coords.length - 1];
@@ -120,40 +144,54 @@ TaskManager.defineTask(
             runningData.distance += distKm;
             console.log(
               `[BG] ✅ +${(distKm * 1000).toFixed(1)}m | ` +
-                `Total: ${runningData.distance.toFixed(3)}km | ` +
-                `Speed: ${speedKmh.toFixed(1)} km/h | ` +
-                `Δt: ${timeDeltaS.toFixed(1)}s | ` +
-                `Pontos: ${coords.length + 1}`,
-            );
-          } else {
-            console.log(
-              `[BG] 📍 Ponto adicionado mas distância não contada: ` +
-                `${(distKm * 1000).toFixed(1)}m em ${timeDeltaS.toFixed(1)}s`,
+              `Total: ${runningData.distance.toFixed(3)}km | ` +
+              `Speed: ${speedKmh.toFixed(1)} km/h`,
             );
           }
 
           runningData.lastUpdate = now;
-          await AsyncStorage.setItem(
-            StoragesEnum.RUNNING_DATA_KEY,
-            JSON.stringify(runningData),
-          );
-        } else {
-          console.log(
-            `[BG] ⏭️ Rejeitado: ${(distKm * 1000).toFixed(1)}m em ${timeDeltaS.toFixed(1)}s | ` +
-              `Speed: ${speedKmh.toFixed(1)} km/h`,
-          );
+          didUpdate = true;
         }
       } else {
+        // First point
         runningData.coordinates.push(coordWithTimestamp);
         runningData.lastUpdate = now;
+        didUpdate = true;
+        console.log("[BG] 📍 First point recorded");
+      }
+
+      if (didUpdate) {
         await AsyncStorage.setItem(
           StoragesEnum.RUNNING_DATA_KEY,
           JSON.stringify(runningData),
         );
-        console.log("[BG] 📍 Primeiro ponto registrado");
+
+        // ─── Update notification with live metrics ────────────────────────
+        try {
+          const dist = formatDistanceNotification(runningData.distance);
+          const time = formatTimeNotification(runningData.startTime);
+          const pace = formatPace(runningData.distance, runningData.startTime);
+
+          await Location.startLocationUpdatesAsync(LOCATION_TRACKING, {
+            accuracy: Location.Accuracy.BestForNavigation,
+            timeInterval: 500,
+            distanceInterval: 0.3,
+            foregroundService: {
+              notificationTitle: `🏃 Running • ${dist} • ${time}`,
+              notificationBody: `Pace: ${pace} • Speed: ${speedKmh.toFixed(1)} km/h`,
+              notificationColor: "#FF6600",
+              killServiceOnDestroy: false,
+            },
+            activityType: Location.ActivityType.Fitness,
+            showsBackgroundLocationIndicator: true,
+            pausesUpdatesAutomatically: false,
+          });
+        } catch {
+          // Notification update failed silently
+        }
       }
     } catch (e) {
-      console.error("[BG] Erro ao processar:", e);
+      console.error("[BG] Processing error:", e);
     }
   },
 );

@@ -140,6 +140,7 @@ prebuild:
 	@echo ">>> [2/6] Stopping Gradle daemons..."
 	@if (Test-Path android) { Push-Location android; .\gradlew --stop 2>$$null; Pop-Location }
 	@echo ">>> [3/6] Removing stale Android build artifacts..."
+	@if (Test-Path android\app\.cxx)  { Remove-Item -Recurse -Force android\app\.cxx }
 	@if (Test-Path android\.gradle)   { Remove-Item -Recurse -Force android\.gradle }
 	@if (Test-Path android\app\.cxx)  { Remove-Item -Recurse -Force android\app\.cxx }
 	@if (Test-Path android\app\build) { Remove-Item -Recurse -Force android\app\build }
@@ -151,7 +152,7 @@ prebuild:
 	@if (Test-Path "$$env:USERPROFILE\.gradle\kotlin-dsl")    { Remove-Item -Recurse -Force "$$env:USERPROFILE\.gradle\kotlin-dsl" }
 	@if (Test-Path "$$env:USERPROFILE\.gradle\daemon")        { Remove-Item -Recurse -Force "$$env:USERPROFILE\.gradle\daemon" }
 	@echo ">>> [5/6] Running expo prebuild..."
-	@$$env:NODE_ENV = "production"; $$env:USE_LOCAL_ENV_FILE = "1"; npx expo prebuild --platform android --clean
+	@$$env:NODE_ENV = Read-Host "Select NODE_ENV (production/development)"; if ($$env:NODE_ENV -notin @("production", "development")) { Write-Host "Invalid NODE_ENV. Aborting."; exit 1 }; $$env:USE_LOCAL_ENV_FILE = "1"; npx expo prebuild --platform android --clean
 	@echo ">>> [6/6] Done! Re-open VS Code manually: code ."
 	@echo ""
 	@echo " Next steps:"
@@ -196,3 +197,39 @@ get-production-credentials:
 
 get-development-credentials:
 	@cd android; ./gradlew signingReport
+
+free-space:
+	@cd C:\myProjects\gym-app\android .\gradlew --stop
+
+# 2. Limpar caches Gradle globais (maior impacto: 5-15GB)
+	@Write-Host "Limpando Gradle caches..."
+	@Remove-Item -Recurse -Force "$env:USERPROFILE\.gradle\caches"        -ErrorAction SilentlyContinue
+	@Remove-Item -Recurse -Force "$env:USERPROFILE\.gradle\daemon"        -ErrorAction SilentlyContinue
+	@Remove-Item -Recurse -Force "$env:USERPROFILE\.gradle\wrapper\dists" -ErrorAction SilentlyContinue
+	@Remove-Item -Recurse -Force "$env:USERPROFILE\.gradle\kotlin-dsl"    -ErrorAction SilentlyContinue
+
+# 3. Limpar build artifacts do projeto
+	@Write-Host "Limpando build artifacts..."
+	@Remove-Item -Recurse -Force "C:\myProjects\gym-app\android\.gradle"   -ErrorAction SilentlyContinue
+	@Remove-Item -Recurse -Force "C:\myProjects\gym-app\android\app\.cxx"  -ErrorAction SilentlyContinue
+	@Remove-Item -Recurse -Force "C:\myProjects\gym-app\android\app\build" -ErrorAction SilentlyContinue
+	@Remove-Item -Recurse -Force "C:\myProjects\gym-app\android\build"     -ErrorAction SilentlyContinue
+
+# 4. Limpar node_modules builds intermediarios
+	@Write-Host "Limpando node_modules build cache..."
+	@Get-ChildItem "C:\myProjects\gym-app\node_modules" -Recurse -Directory -Filter "build" |
+	    Where-Object { $_.FullName -match "\\android\\build$" } |
+	    ForEach-Object { 
+	        Write-Host "Removendo: $($_.FullName)"
+	        Remove-Item -Recurse -Force $_.FullName -ErrorAction SilentlyContinue 
+	    }
+
+# 5. Limpar pasta Temp do Windows
+	@Write-Host "Limpando Temp..."
+	@Remove-Item -Recurse -Force "$env:TEMP\*" -ErrorAction SilentlyContinue
+
+# 6. Limpar npm cache
+	@npm cache clean --force
+
+	@Write-Host "Limpeza concluida!"
+	@Get-PSDrive C | Select-Object @{N='Free(GB)';E={[math]::Round($_.Free/1GB,1)}}

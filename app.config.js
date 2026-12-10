@@ -6,13 +6,9 @@ const fs = require("fs");
 const ENV = process.env.NODE_ENV || "development";
 const isDev = ENV !== "production";
 const skipDotenv =
-  process.env.EXPO_NO_DOTENV === "1" ||
-  process.env.EXPO_NO_DOTENV === "true";
+  process.env.EXPO_NO_DOTENV === "1" || process.env.EXPO_NO_DOTENV === "true";
 
-// Defina USE_LOCAL_ENV_FILE=1 para permitir o fallback local mesmo que
-// EXPO_NO_DOTENV esteja ativo. Útil no prebuild local; no EAS, deixe desativado.
-const useLocalEnvFile =
-  !skipDotenv || process.env.USE_LOCAL_ENV_FILE === "1";
+const useLocalEnvFile = !skipDotenv || process.env.USE_LOCAL_ENV_FILE === "1";
 
 console.log(`\n[app.config] ENV: ${ENV}`);
 console.log(`[app.config] isDev: ${isDev}`);
@@ -26,16 +22,15 @@ if (useLocalEnvFile) {
 
   if (!fs.existsSync(envPath)) {
     if (!isDev) {
-      throw new Error(`[app.config] Arquivo obrigatório não encontrado: ${envFile}`);
+      throw new Error(
+        `[app.config] Arquivo obrigatório não encontrado: ${envFile}`,
+      );
     }
-
     console.warn(`[app.config] Arquivo não encontrado: ${envFile}`);
   } else {
     const fileVars = dotenv.parse(fs.readFileSync(envPath));
     const loadedVars = [];
 
-    // Só usa o arquivo para variáveis ausentes ou vazias.
-    // Valores já fornecidos pelo ambiente do EAS/processo são preservados.
     for (const [key, value] of Object.entries(fileVars)) {
       if (!process.env[key]?.trim()) {
         process.env[key] = value;
@@ -44,13 +39,15 @@ if (useLocalEnvFile) {
     }
 
     console.log(`[app.config] Loaded fallback: ${envFile}`);
-    console.log(`[app.config] Variables filled from file: ${loadedVars.length}`);
+    console.log(
+      `[app.config] Variables filled from file: ${loadedVars.length}`,
+    );
   }
 } else {
   console.log("[app.config] Usando variáveis fornecidas pelo ambiente do EAS.");
 }
 
-// Validação das variáveis essenciais para o build Android de produção.
+// ─── Production validation ────────────────────────────────────────────────────
 if (!isDev) {
   const requiredVars = [
     "EXPO_PUBLIC_GOOGLE_MAPS_API_KEY",
@@ -62,9 +59,7 @@ if (!isDev) {
     "PUBLISH_KEY",
   ];
 
-  const missingVars = requiredVars.filter(
-    (key) => !process.env[key]?.trim(),
-  );
+  const missingVars = requiredVars.filter((key) => !process.env[key]?.trim());
 
   if (missingVars.length > 0) {
     throw new Error(
@@ -73,18 +68,13 @@ if (!isDev) {
   }
 
   console.log("[app.config] Variáveis obrigatórias de produção presentes.");
-  console.log(
-    `[app.config] Google Maps API key: ${ process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ? "presente" : "ausente" }`,
-  );
-  console.log(
-    `[app.config] PUBLISH_KEY: ${ process.env.PUBLISH_KEY ? "presente" : "ausente" }`,
-  );
 }
 
 console.log(
-  `[app.config] BASE_URL: ${ isDev ? process.env.EXPO_PUBLIC_BASE_URL_DEV || "ausente" : process.env.EXPO_PUBLIC_BASE_URL_PROD || "ausente" }`,
+  `[app.config] BASE_URL: ${isDev ? process.env.EXPO_PUBLIC_BASE_URL_DEV || "ausente" : process.env.EXPO_PUBLIC_BASE_URL_PROD || "ausente"}`,
 );
 
+// ─── Config ───────────────────────────────────────────────────────────────────
 module.exports = ({ config }) => {
   const stripeInitialKey = process.env.PUBLISH_KEY;
 
@@ -104,37 +94,49 @@ module.exports = ({ config }) => {
       backgroundColor: "#ffffff",
     },
 
+    // ─── iOS ─────────────────────────────────────────────────────────────────
     ios: {
       supportsTablet: true,
       bundleIdentifier: "com.gymapp.ios",
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
+        // ✅ Required for background location on iOS
         UIBackgroundModes: ["location", "fetch"],
         NSLocationWhenInUseUsageDescription:
-          "Este aplicativo usa sua localização para rastrear suas corridas.",
+          "GymApp uses your location to track your running route and speed.",
         NSLocationAlwaysAndWhenInUseUsageDescription:
-          "Este aplicativo usa sua localização para rastrear suas corridas mesmo quando o app está em segundo plano.",
+          "GymApp uses your location to track your running route, distance, and speed even when the screen is locked.",
         NSLocationAlwaysUsageDescription:
-          "Este aplicativo usa sua localização para rastrear suas corridas mesmo quando o app está em segundo plano.",
+          "GymApp needs background location to continue tracking your run when the screen is locked.",
       },
     },
 
+    // ─── Android ─────────────────────────────────────────────────────────────
     android: {
       package: "com.gymapp.android",
+      // ✅ ACCESS_BACKGROUND_LOCATION requires API 29+ (Android 10+)
+      minSdkVersion: 29,
       adaptiveIcon: {
         foregroundImage: "./assets/images/adaptive-icon.png",
         backgroundColor: "#ffffff",
       },
       permissions: [
+        // Network
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE",
+        // Location - all three required for background tracking
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION", // ✅ "Allow all the time"
+        // Foreground service - required to keep tracking with screen locked
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.FOREGROUND_SERVICE_LOCATION", // ✅ Required API 34+
+        // Keep CPU alive while tracking
         "android.permission.WAKE_LOCK",
+        // Notifications (foreground service notification)
         "android.permission.POST_NOTIFICATIONS",
+        // ✅ Receive boot completed to restore tracking after reboot
+        "android.permission.RECEIVE_BOOT_COMPLETED",
       ],
       config: {
         googleMaps: {
@@ -143,10 +145,19 @@ module.exports = ({ config }) => {
       },
     },
 
+    // ─── New Architecture ─────────────────────────────────────────────────────
+    // ✅ Required for Reanimated, Realm, Gesture Handler
+    newArchEnabled: true,
+
+    // ─── Plugins ─────────────────────────────────────────────────────────────
     plugins: [
+      // ─── Custom plugins ───────────────────────────────────────────────────
       "./plugins/withReleaseSigning",
       "./plugins/withGoogleServices",
       ["./plugins/withStripeInit", { publishableKey: stripeInitialKey }],
+      "./plugins/withBuildConfigFields",
+
+      // ─── Stripe ──────────────────────────────────────────────────────────
       [
         "@stripe/stripe-react-native",
         {
@@ -154,9 +165,30 @@ module.exports = ({ config }) => {
           enableGooglePay: true,
         },
       ],
-      "./plugins/withBuildConfigFields",
+
+      // ─── Expo core ───────────────────────────────────────────────────────
       "expo-router",
       "expo-localization",
+
+      // ❌ REMOVED: "expo-task-manager" → no config plugin, JS-only
+      // ❌ REMOVED: "expo-keep-awake" → no config plugin, JS-only
+
+      // ─── Location (background tracking) ──────────────────────────────────
+      [
+        "expo-location",
+        {
+          locationAlwaysAndWhenInUsePermission:
+            "GymApp uses your location to track your running route, distance, and speed even when the screen is locked.",
+          locationWhenInUsePermission:
+            "GymApp uses your location to track your running route and speed.",
+          locationAlwaysPermission:
+            "GymApp needs background location to continue tracking your run when the screen is locked.",
+          isIosBackgroundLocationEnabled: true,
+          isAndroidBackgroundLocationEnabled: true,
+        },
+      ],
+
+      // ─── Notifications (foreground service) ──────────────────────────────
       [
         "expo-notifications",
         {
@@ -164,19 +196,14 @@ module.exports = ({ config }) => {
           color: "#ffffff",
         },
       ],
-      [
-        "expo-location",
-        {
-          locationAlwaysAndWhenInUsePermission:
-            "Allow $(PRODUCT_NAME) to use your location.",
-          isIosBackgroundLocationEnabled: true,
-          isAndroidBackgroundLocationEnabled: true,
-        },
-      ],
+
+      // ─── Google Sign-In ───────────────────────────────────────────────────
       [
         "@react-native-google-signin/google-signin",
         { iosUrlScheme: process.env.EXPO_URL_SCHEME },
       ],
+
+      // ─── Media ───────────────────────────────────────────────────────────
       [
         "expo-image-picker",
         {
@@ -193,12 +220,13 @@ module.exports = ({ config }) => {
       ],
     ],
 
+    // ─── Extra ───────────────────────────────────────────────────────────────
     extra: {
       router: { origin: false },
       eas: { projectId: "8936a338-308b-4704-96ed-0fc65405e242" },
       NODE_ENV: ENV,
-      EXPO_PUBLIC_FIREBASE_API_KEY:
-        process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
+      // Firebase
+      EXPO_PUBLIC_FIREBASE_API_KEY: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
       EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN:
         process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
       EXPO_PUBLIC_FIREBASE_PROJECT_ID:
@@ -207,19 +235,23 @@ module.exports = ({ config }) => {
         process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
       EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:
         process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-      EXPO_PUBLIC_FIREBASE_APP_ID:
-        process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
+      EXPO_PUBLIC_FIREBASE_APP_ID: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
       EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID:
         process.env.EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID,
+      // Auth IDs
       EXPO_PUBLIC_IOS_ID: process.env.EXPO_PUBLIC_IOS_ID,
       EXPO_PUBLIC_ANDROID_ID: process.env.EXPO_PUBLIC_ANDROID_ID,
       EXPO_PUBLIC_WEB_ID: process.env.EXPO_PUBLIC_WEB_ID,
+      // Maps
       EXPO_PUBLIC_GOOGLE_MAPS_API_KEY:
         process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
+      // App
       EXPO_PUBLIC_LOG: process.env.EXPO_PUBLIC_LOG || "true",
+      // Stripe
       PRICE_ID: process.env.PRICE_ID,
       PUBLISH_KEY: process.env.PUBLISH_KEY,
       IS_TEST_CARD_MODE: process.env.IS_TEST_CARD_MODE,
+      // API
       BASE_URL: isDev
         ? process.env.EXPO_PUBLIC_BASE_URL_DEV
         : process.env.EXPO_PUBLIC_BASE_URL_PROD,
