@@ -2,6 +2,8 @@ import useCustomStyle from "@/hooks/useCustomStyle";
 import { hexToRgba } from "@/shared/utils/hexToRgba";
 import { useMemo } from "react";
 
+export type RunningCustomStyles = ReturnType<typeof useStyles>["customStyle"];
+
 export default function useStyles() {
   const { colors } = useCustomStyle();
 

@@ -8,23 +8,26 @@ import {
   Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import useStyles from "./useStyles";
+import useStyles, { RunningCustomStyles } from "./useStyles";
 import { Button } from "../Button";
 import { SeverityEnum } from "@/shared/enum/SeverityEnum";
+import { AppMessagesEnum } from "@/shared/enum/AppMessagesEnum";
 
 interface Props {
   visible: boolean;
+  t: (code: AppMessagesEnum) => string;
   onAccept: () => void;
   onDecline: () => void;
+  customStyle: RunningCustomStyles;
 }
 
 export function LocationPermissionDisclosure({
   visible,
+  t,
   onAccept,
   onDecline,
+  customStyle,
 }: Props) {
-  const { customStyle } = useStyles();
-
   return (
     <Modal
       visible={visible}
@@ -44,18 +47,24 @@ export function LocationPermissionDisclosure({
           </View>
           {/* Title */}
           <Text style={[styles.title, customStyle.title]}>
-            Background Location Access
+            {t(AppMessagesEnum.BACKGROUND_LOCATION_ACCESS)}
           </Text>
           {/* Required disclosure text (Google Play policy) */}
           <Text style={[styles.body, customStyle.body]}>
-            <Text style={styles.bold}>GymApp</Text> collects location data to
-            track your running route even when the app is closed or not in use.
+            <Text style={styles.bold}>GymApp</Text>
+            {t(AppMessagesEnum.BACKGROUND_LOCATION_BODY)}
           </Text>
           <Text style={[styles.body, customStyle.body]}>
-            This is used to:{"\n\n"} {"• "}Map your complete running route{"\n"}
-            {"• "}Calculate accurate distance and pace{"\n"} {"• "}Track speed
-            throughout your session{"\n"} {"• "}Continue recording if you lock
-            your screen
+            {t(AppMessagesEnum.BACKGROUND_LOCATION_USAGE_INTRO)}
+            {"\n\n"} {"• "}
+            {t(AppMessagesEnum.BACKGROUND_LOCATION_USAGE_LIST_1)}
+            {"\n"}
+            {"• "}
+            {t(AppMessagesEnum.BACKGROUND_LOCATION_USAGE_LIST_2)}
+            {"\n"} {"• "}
+            {t(AppMessagesEnum.BACKGROUND_LOCATION_USAGE_LIST_3)}
+            {"\n"} {"• "}
+            {t(AppMessagesEnum.BACKGROUND_LOCATION_USAGE_LIST_4)}
           </Text>
           {/* Android-specific instruction */}
           {Platform.OS === "android" && (
@@ -68,15 +77,16 @@ export function LocationPermissionDisclosure({
               <Text
                 style={[styles.androidNoteText, customStyle.androidNoteText]}
               >
-                On the next screen, select
-                <Text style={styles.bold}>"Allow all the time"</Text> to enable
-                background tracking.
+                {t(AppMessagesEnum.BACKGROUND_SELECT_NEXT_SCREEN)}
+                <Text style={styles.bold}>
+                  {t(AppMessagesEnum.BACKGROUND_ALLOW_ALL_THE_TIME)}
+                </Text>
+                {t(AppMessagesEnum.BACKGROUND_TO_ENABLE)}
               </Text>
             </View>
           )}
           <Text style={[styles.note, customStyle.note]}>
-            A notification will be shown while tracking is active. You can stop
-            tracking at any time from within the app.
+            {t(AppMessagesEnum.BACKGROUND_LOCATION_NOTE)}
           </Text>
           {/* Buttons */}
           <Button
@@ -84,15 +94,14 @@ export function LocationPermissionDisclosure({
             icon="check"
             severity={SeverityEnum.PRIMARY}
             style={{ bottom: 10 }}
-            title="Allow Background Location"
+            title={t(AppMessagesEnum.BACKGROUND_LOCATION_ALLOW_BUTTON)}
           />
           <Button
             onPress={onDecline}
             icon="close"
             severity={SeverityEnum.DANGER}
-            title="Not Now (limited tracking)"
+            title={t(AppMessagesEnum.BACKGROUND_LOCATION_NOT_NOW_BUTTON)}
           />
-
         </View>
       </View>
     </Modal>

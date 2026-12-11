@@ -569,4 +569,45 @@ export const enAppMessages: Record<AppMessagesEnum, string> = {
   [AppMessagesEnum.PERMISSION_DRAWER_MENU_MY_SUBSCRIPTION]:
     "Sidebar menu - My Subscription",
   // #endregion Permissions
+
+  // #region Background Location Access
+  [AppMessagesEnum.BACKGROUND_LOCATION_ACCESS]: "Background Location Access",
+  [AppMessagesEnum.BACKGROUND_LOCATION_BODY]: "collects location data to track your running route even when the app is closed or not in use.",
+  [AppMessagesEnum.BACKGROUND_LOCATION_USAGE_INTRO]: "This is used to:",
+  [AppMessagesEnum.BACKGROUND_LOCATION_USAGE_LIST_1]:
+    "Map your complete running route",
+  [AppMessagesEnum.BACKGROUND_LOCATION_USAGE_LIST_2]:
+    "Calculate accurate distance and pace",
+  [AppMessagesEnum.BACKGROUND_LOCATION_USAGE_LIST_3]:
+    "Track speed throughout your session",
+  [AppMessagesEnum.BACKGROUND_LOCATION_USAGE_LIST_4]:
+    "Continue recording if you lock your screen",
+  [AppMessagesEnum.BACKGROUND_LOCATION_NOTE]:
+    "A notification will be shown while tracking is active. You can stop tracking at any time from within the app.",
+  [AppMessagesEnum.BACKGROUND_LOCATION_ALLOW_BUTTON]: "Allow Background Location",
+  [AppMessagesEnum.BACKGROUND_LOCATION_NOT_NOW_BUTTON]: "Not Now (limited tracking)",
+  [AppMessagesEnum.BACKGROUND_LOCATION_DENIED_TITLE]: "Background Location Denied",
+  [AppMessagesEnum.BACKGROUND_LOCATION_DENIED_BODY]: "Location access is required to track your running route.",
+  [AppMessagesEnum.BACKGROUND_LOCATION_IN_PROGRESS]: "Run in progress",
+  [AppMessagesEnum.BACKGROUND_LOCATION_IN_PROGRESS_BODY]: "Tracking your location...",
+  [AppMessagesEnum.BACKGROUND_LOCATION_LIMITED_TRACKING_TITLE]: "Limited Tracking",
+  [AppMessagesEnum.BACKGROUND_LOCATION_LIMITED_TRACKING_BODY]: "Run tracking will pause when you lock the screen. To enable full tracking, go to Settings > Apps > GymApp > Permissions > Location > Allow all the time.",
+  [AppMessagesEnum.BACKGROUND_PERMISSION_DENIED_TITLE]: "Background Permission Denied",
+  [AppMessagesEnum.BACKGROUND_PERMISSION_DENIED_BODY]: "Location access is required to track your running route in the background.",
+  [AppMessagesEnum.BACKGROUND_PERMISSION_LIMITED_TRACKING_TITLE]: "Limited Tracking",
+  [AppMessagesEnum.BACKGROUND_PERMISSION_LIMITED_TRACKING_BODY]: "Run tracking will pause when you lock the screen. To enable full tracking, go to Settings > Apps > GymApp > Permissions > Location > Allow all the time.",
+  [AppMessagesEnum.BACKGROUND_PERMISSION_LIMITED_FUNCTIONALITY_TITLE]: "Limited Functionality",
+  [AppMessagesEnum.BACKGROUND_PERMISSION_LIMITED_FUNCTIONALITY_BODY]: "Run tracking will pause when you lock the screen. To enable full tracking, go to Settings > Apps > GymApp > Permissions > Location > Allow all the time.",
+  [AppMessagesEnum.BACKGROUND_SELECT_NEXT_SCREEN]: "On the next screen, select",
+  [AppMessagesEnum.BACKGROUND_ALLOW_ALL_THE_TIME]: " Allow all the time ",
+  [AppMessagesEnum.BACKGROUND_TO_ENABLE]: "to enable background tracking",
+  // #endregion Background Location Access
+
+  // #region Running
+  [AppMessagesEnum.RUNNING_RESTORED_TITLE]: "Running Restored",
+  [AppMessagesEnum.RUNNING_RESTORED_BODY]: "Your run has been resumed from where it left off.",
+  [AppMessagesEnum.RUNNING_ROUTE_NOT_FOUND_TITLE]: "Route Not Found",
+  [AppMessagesEnum.RUNNING_ROUTE_NOT_FOUND_BODY]: "Try another destination.",
+  [AppMessagesEnum.RUNNING_ROUTE_NOT_OBTAINED]: "Could not obtain route",
+  // #endregion Running
 };

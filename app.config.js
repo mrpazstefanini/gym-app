@@ -124,19 +124,21 @@ module.exports = ({ config }) => {
         // Network
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE",
-        // Location - all three required for background tracking
+        // Location
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_BACKGROUND_LOCATION", // ✅ "Allow all the time"
-        // Foreground service - required to keep tracking with screen locked
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        // Foreground service
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_LOCATION", // ✅ Required API 34+
-        // Keep CPU alive while tracking
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        // Keep CPU alive
         "android.permission.WAKE_LOCK",
-        // Notifications (foreground service notification)
+        // Notifications
         "android.permission.POST_NOTIFICATIONS",
-        // ✅ Receive boot completed to restore tracking after reboot
+        // Boot
         "android.permission.RECEIVE_BOOT_COMPLETED",
+        // ✅ Advertising ID — exigido pelo Firebase Analytics e Stripe (Android 13+)
+        "com.google.android.gms.permission.AD_ID",
       ],
       config: {
         googleMaps: {

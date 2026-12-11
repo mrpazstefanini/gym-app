@@ -22,7 +22,14 @@ export default function Running({ exercise }: RunningProps) {
 
   return (
     <View style={styles.container}>
-      <LocationPermissionDisclosure visible={hook.showLocationDisclosure} onAccept={hook.handleDisclosureAccept} onDecline={hook.handleDisclosureDecline} /> 
+      <LocationPermissionDisclosure
+        t={hook.t}
+        customStyle={hook.customStyle}
+        visible={hook.showLocationDisclosure}
+        onAccept={hook.handleDisclosureAccept}
+        onDecline={hook.handleDisclosureDecline}
+      />
+
       <MapView
         ref={hook.mapRef}
         style={styles.map}
@@ -275,26 +282,25 @@ export default function Running({ exercise }: RunningProps) {
 
       {/* Painel de métricas */}
       {/* {hook.isRunning && ( */}
-        <View
-          style={[styles.metricsContainer, hook.customStyle.metricsContainer]}
-        >
-          <Text style={styles.metricText}>
-            {hook.t(AppMessagesEnum.EXERCISE_SCREEN_DISTANCE)}:{" "}
-            {formatDistance(hook.distance)}
-          </Text>
-          <Text style={styles.metricText}>
-            {hook.t(AppMessagesEnum.USER_EXERCISE_PACE_LABEL)}: {hook.pace}{" "}
-            min/km
-          </Text>
-          <Text style={styles.metricText}>
-            {hook.t(AppMessagesEnum.EXERCISE_SCREEN_TIME)}:{" "}
-            {hook.formatTime(hook.elapsedTime)}
-          </Text>
-          <Text style={styles.metricText}>
-            {hook.t(AppMessagesEnum.GPS_CURRENT_SPEED_LABEL)}:{" "}
-            {hook.currentSpeed.toFixed(1)} km/h
-          </Text>
-        </View>
+      <View
+        style={[styles.metricsContainer, hook.customStyle.metricsContainer]}
+      >
+        <Text style={styles.metricText}>
+          {hook.t(AppMessagesEnum.EXERCISE_SCREEN_DISTANCE)}:{" "}
+          {formatDistance(hook.distance)}
+        </Text>
+        <Text style={styles.metricText}>
+          {hook.t(AppMessagesEnum.USER_EXERCISE_PACE_LABEL)}: {hook.pace} min/km
+        </Text>
+        <Text style={styles.metricText}>
+          {hook.t(AppMessagesEnum.EXERCISE_SCREEN_TIME)}:{" "}
+          {hook.formatTime(hook.elapsedTime)}
+        </Text>
+        <Text style={styles.metricText}>
+          {hook.t(AppMessagesEnum.GPS_CURRENT_SPEED_LABEL)}:{" "}
+          {hook.currentSpeed.toFixed(1)} km/h
+        </Text>
+      </View>
       {/* )} */}
 
       {/* Botão reset */}

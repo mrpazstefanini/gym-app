@@ -623,7 +623,10 @@ export default function useRunning(exercise?: IExercise) {
     // Check foreground permission
     const { status: fg } = await Location.getForegroundPermissionsAsync();
     if (fg !== "granted") {
-      Alert.alert("Permission denied", "Location access required.");
+      Alert.alert(
+        t(AppMessagesEnum.BACKGROUND_LOCATION_DENIED_TITLE),
+        t(AppMessagesEnum.BACKGROUND_LOCATION_DENIED_BODY),
+      );
       return;
     }
 
@@ -688,8 +691,12 @@ export default function useRunning(exercise?: IExercise) {
           timeInterval: 500,
           distanceInterval: 0.3,
           foregroundService: {
-            notificationTitle: "🏃 Run in progress",
-            notificationBody: "Tracking your location...",
+            notificationTitle: t(
+              AppMessagesEnum.BACKGROUND_LOCATION_IN_PROGRESS,
+            ),
+            notificationBody: t(
+              AppMessagesEnum.BACKGROUND_LOCATION_IN_PROGRESS_BODY,
+            ),
             notificationColor: "#FF6600",
             killServiceOnDestroy: false, // ← keeps alive when app is killed
           },
@@ -709,9 +716,8 @@ export default function useRunning(exercise?: IExercise) {
         "[startLocationTracking] ⚠️ No background permission - foreground only",
       );
       Alert.alert(
-        "Limited tracking",
-        "Run tracking will pause when you lock the screen. " +
-          "To enable full tracking, go to Settings > Apps > GymApp > Permissions > Location > Allow all the time.",
+        t(AppMessagesEnum.BACKGROUND_LOCATION_LIMITED_TRACKING_TITLE),
+        t(AppMessagesEnum.BACKGROUND_LOCATION_LIMITED_TRACKING_BODY),
         [{ text: "OK" }],
       );
     }
@@ -964,8 +970,8 @@ export default function useRunning(exercise?: IExercise) {
 
               await startLocationTracking();
               Alert.alert(
-                "Corrida restaurada",
-                "Sua corrida foi retomada de onde parou.",
+                t(AppMessagesEnum.RUNNING_RESTORED_TITLE),
+                t(AppMessagesEnum.RUNNING_RESTORED_BODY),
                 [{ text: "OK" }],
               );
             } catch (e) {
@@ -1019,8 +1025,8 @@ export default function useRunning(exercise?: IExercise) {
 
       if (fgStatus !== "granted") {
         Alert.alert(
-          "Permission denied",
-          "Location access is required for run tracking.",
+          t(AppMessagesEnum.BACKGROUND_PERMISSION_DENIED_TITLE),
+          t(AppMessagesEnum.BACKGROUND_PERMISSION_DENIED_BODY),
         );
         permissionRequestedRef.current = false;
         return false;
@@ -1062,9 +1068,8 @@ export default function useRunning(exercise?: IExercise) {
 
     if (status !== "granted") {
       Alert.alert(
-        "Rastreamento limitado",
-        "Sem permissão de background, o rastreamento pausará quando você sair do app. " +
-          "Para ativar, vá em Configurações > Aplicativos > gym-app > Permissões > Localização > Permitir o tempo todo.",
+        t(AppMessagesEnum.BACKGROUND_PERMISSION_LIMITED_TRACKING_TITLE),
+        t(AppMessagesEnum.BACKGROUND_PERMISSION_LIMITED_TRACKING_BODY),
         [{ text: "OK" }],
       );
     }
@@ -1077,8 +1082,8 @@ export default function useRunning(exercise?: IExercise) {
     setShowLocationDisclosure(false);
 
     Alert.alert(
-      "Funcionalidade limitada",
-      "O rastreamento será pausado quando você sair do app.",
+      t(AppMessagesEnum.BACKGROUND_PERMISSION_LIMITED_FUNCTIONALITY_TITLE),
+      t(AppMessagesEnum.BACKGROUND_PERMISSION_LIMITED_FUNCTIONALITY_BODY),
       [{ text: "OK" }],
     );
 
@@ -1211,10 +1216,10 @@ export default function useRunning(exercise?: IExercise) {
           animated: true,
         });
       } else {
-        Alert.alert("Rota não encontrada", "Tente outro destino.");
+        Alert.alert(t(AppMessagesEnum.RUNNING_ROUTE_NOT_FOUND_TITLE), t(AppMessagesEnum.RUNNING_ROUTE_NOT_FOUND_BODY));
       }
     } catch (e) {
-      Alert.alert("Erro", "Não foi possível obter a rota.");
+      Alert.alert(t(AppMessagesEnum.ERROR), t(AppMessagesEnum.RUNNING_ROUTE_NOT_OBTAINED));
     } finally {
       setIsLoadingDirections(false);
     }

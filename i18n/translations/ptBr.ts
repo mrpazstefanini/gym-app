@@ -588,4 +588,46 @@ export const ptBrAppMessages: Record<AppMessagesEnum, string> = {
   [AppMessagesEnum.PERMISSION_DRAWER_MENU_MY_SUBSCRIPTION]:
     "Menu lateral - Minha Assinatura",
   // #endregion Permissions
+
+  // #region Background Location Access
+  [AppMessagesEnum.BACKGROUND_LOCATION_ACCESS]: "Acesso à Localização em Segundo Plano",
+  [AppMessagesEnum.BACKGROUND_LOCATION_BODY]: "coleta dados de localização para rastrear sua rota de corrida mesmo quando o aplicativo está fechado ou não está em uso.",
+  [AppMessagesEnum.BACKGROUND_LOCATION_USAGE_INTRO]: "Isso é usado para:",
+  [AppMessagesEnum.BACKGROUND_LOCATION_USAGE_LIST_1]:
+    "Mapear sua rota completa de corrida",
+  [AppMessagesEnum.BACKGROUND_LOCATION_USAGE_LIST_2]:
+    "Calcular distância e ritmo precisos",
+  [AppMessagesEnum.BACKGROUND_LOCATION_USAGE_LIST_3]:
+    "Rastrear velocidade durante sua sessão",
+  [AppMessagesEnum.BACKGROUND_LOCATION_USAGE_LIST_4]:
+    "Continuar gravando se você bloquear a tela",
+  [AppMessagesEnum.BACKGROUND_LOCATION_NOTE]:
+    "Uma notificação será exibida enquanto o rastreamento estiver ativo. Você pode parar o rastreamento a qualquer momento dentro do aplicativo.",
+  [AppMessagesEnum.BACKGROUND_LOCATION_ALLOW_BUTTON]: "Permitir Localização em Segundo Plano",
+  [AppMessagesEnum.BACKGROUND_LOCATION_NOT_NOW_BUTTON]: "Agora Não (rastreamento limitado)",
+  [AppMessagesEnum.BACKGROUND_LOCATION_DENIED_TITLE]: "Permissão de Localização Negada",
+  [AppMessagesEnum.BACKGROUND_LOCATION_DENIED_BODY]: "O acesso à localização em segundo plano é necessário para rastrear sua rota de corrida corretamente.",
+  [AppMessagesEnum.BACKGROUND_LOCATION_IN_PROGRESS]: "Corrida em andamento",
+  [AppMessagesEnum.BACKGROUND_LOCATION_IN_PROGRESS_BODY]: "Rastreando sua localização...",
+  [AppMessagesEnum.BACKGROUND_LOCATION_LIMITED_TRACKING_TITLE]: "Rastreamento Limitado",
+  [AppMessagesEnum.BACKGROUND_LOCATION_LIMITED_TRACKING_BODY]: "O rastreamento da corrida será pausado quando você bloquear a tela. Para habilitar o rastreamento completo, vá para Configurações > Aplicativos > GymApp > Permissões > Localização > Permitir o tempo todo.",
+  [AppMessagesEnum.BACKGROUND_PERMISSION_DENIED_TITLE]: "Permissão de Background Negada",
+  [AppMessagesEnum.BACKGROUND_PERMISSION_DENIED_BODY]: "O acesso à localização é necessário para rastrear sua rota de corrida em segundo plano.",
+  [AppMessagesEnum.BACKGROUND_PERMISSION_LIMITED_TRACKING_TITLE]: "Rastreamento Limitado",
+  [AppMessagesEnum.BACKGROUND_PERMISSION_LIMITED_TRACKING_BODY]: "O rastreamento da corrida será pausado quando você bloquear a tela. Para habilitar o rastreamento completo, vá para Configurações > Aplicativos > GymApp > Permissões > Localização > Permitir o tempo todo.",
+  [AppMessagesEnum.BACKGROUND_PERMISSION_LIMITED_FUNCTIONALITY_TITLE]: "Funcionalidade Limitada",
+  [AppMessagesEnum.BACKGROUND_PERMISSION_LIMITED_FUNCTIONALITY_BODY]: "O rastreamento da corrida será pausado quando você bloquear a tela. Para habilitar o rastreamento completo, vá para Configurações > Aplicativos > GymApp > Permissões > Localização > Permitir o tempo todo.",
+  [AppMessagesEnum.BACKGROUND_SELECT_NEXT_SCREEN]: "Na próxima tela, selecione",
+  [AppMessagesEnum.BACKGROUND_ALLOW_ALL_THE_TIME]: " Permitir o tempo todo ",
+  [AppMessagesEnum.BACKGROUND_TO_ENABLE]: "para habilitar o rastreamento em segundo plano",
+  // #endregion Background Location Access
+
+
+  // #region Running 
+  [AppMessagesEnum.RUNNING_RESTORED_TITLE]: "Corrida Restaurada",
+  [AppMessagesEnum.RUNNING_RESTORED_BODY]: "Sua corrida foi retomada de onde parou.",
+  [AppMessagesEnum.RUNNING_ROUTE_NOT_FOUND_TITLE]: "Rota Não Encontrada",
+  [AppMessagesEnum.RUNNING_ROUTE_NOT_FOUND_BODY]: "Tente outro destino.",
+  [AppMessagesEnum.RUNNING_ROUTE_NOT_OBTAINED]: "Não foi possível obter a rota",
+  // #endregion Running 
 };
