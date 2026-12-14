@@ -87,6 +87,10 @@ export const ptBrAppMessages: Record<AppMessagesEnum, string> = {
   // #endregion Login/Logout Messages
 
   // #region Exercise Messages
+  [AppMessagesEnum.EXERCISE_UPDATE_ERROR]: "Erro ao atualizar exercício.",
+  [AppMessagesEnum.EXERCISE_FINISH_ERROR_GPS_DATA_PRESERVED]: "Dados de GPS preservados apesar do erro ao finalizar.",
+  [AppMessagesEnum.EXERCISE_FINISH_ERROR_TITLE]: "Erro ao Finalizar Exercício",
+  [AppMessagesEnum.EXERCISE_HISTORY_SAVE_ERROR]: "Erro ao salvar histórico do exercício.",
   [AppMessagesEnum.EXERCISE_NOT_FOUND]: "Exercício não encontrado.",
   [AppMessagesEnum.EXERCISE_REMOVED_SUCCESS]: "Exercício removido com sucesso.",
   [AppMessagesEnum.EXERCISE_MOBILITY_FIELDS]:

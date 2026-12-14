@@ -83,6 +83,10 @@ export const enAppMessages: Record<AppMessagesEnum, string> = {
   // #endregion Login/Logout Messages
 
   // #region Exercise Messages
+  [AppMessagesEnum.EXERCISE_UPDATE_ERROR]: "Error updating exercise.",
+  [AppMessagesEnum.EXERCISE_FINISH_ERROR_GPS_DATA_PRESERVED]: "GPS data preserved despite finish error.",
+  [AppMessagesEnum.EXERCISE_FINISH_ERROR_TITLE]: "Exercise Finish Error",
+  [AppMessagesEnum.EXERCISE_HISTORY_SAVE_ERROR]: "Error saving exercise history.",
   [AppMessagesEnum.EXERCISE_NOT_FOUND]: "Exercise not found.",
   [AppMessagesEnum.EXERCISE_REMOVED_SUCCESS]: "Exercise successfully removed.",
   [AppMessagesEnum.EXERCISE_MOBILITY_FIELDS]: "Exercise mobility fields",

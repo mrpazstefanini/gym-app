@@ -1,4 +1,4 @@
-import { IExerciseHistory } from "@/shared/models/IExerciseHistory";
+import { IExerciseHistory, IRoutePoint } from "@/shared/models/IExerciseHistory";
 import { Realm } from "@realm/react";
 import { BaseLocalService } from "./BaseLocalService";
 import { processLocalData } from "@/shared/utils/processLocalData";
@@ -28,6 +28,7 @@ export class ExerciseHistoryLocalService extends BaseLocalService<IExerciseHisto
         .sorted("name"),
     );
   }
+
   saveList(exercises: IExerciseHistory[]): void {
     this.getRealm().write(() => {
       exercises.forEach((exerciseByUser) => {
@@ -48,6 +49,24 @@ export class ExerciseHistoryLocalService extends BaseLocalService<IExerciseHisto
       newExercise = this.getRealm().create("ExerciseHistory", processedData);
     });
     return newExercise;
+  }
+
+  addRouteChunk(exerciseHistoryId: string, chunk: IRoutePoint[]): IExerciseHistory | null {
+    const exercise = this.getRealm().objectForPrimaryKey<IExerciseHistory>(
+      "ExerciseHistory",
+      exerciseHistoryId,
+    );
+
+    if (!exercise) {
+      return null;
+    }
+
+    this.getRealm().write(() => {
+      const currentPoints = exercise.routePoints || [];
+      exercise.routePoints = [...currentPoints, ...chunk];
+    });
+
+    return exercise;
   }
 
   createOrUpdate(

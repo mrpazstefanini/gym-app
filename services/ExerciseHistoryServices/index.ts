@@ -1,4 +1,4 @@
-import { IExerciseHistory } from "@/shared/models/IExerciseHistory";
+import { IExerciseHistory, IRoutePoint } from "@/shared/models/IExerciseHistory";
 import { get, patch, post, remove } from "../api";
 import { ApiRequestType } from "@/shared/types/ApiRequestType";
 
@@ -29,4 +29,21 @@ export class ExerciseHistoryServices {
         return get<IExerciseHistory[]>(`/exercise-history/${userId}/all-by-user`);
     }
 
+
+    static async addRouteChunk({
+        exerciseHistoryId,
+        chunk,
+        chunkIndex,
+        totalChunks,
+    }: {
+        exerciseHistoryId: string;
+        chunk: IRoutePoint[];
+        chunkIndex: number;
+        totalChunks: number;
+    }) {
+        return post<{ exerciseHistoryId: string; chunk: IRoutePoint[]; chunkIndex: number; totalChunks: number }, { message: string }>(
+            `/exercise-history/${exerciseHistoryId}/route-chunks`,
+            { exerciseHistoryId, chunk, chunkIndex, totalChunks }
+        );
+    }
 }

@@ -128,6 +128,98 @@ export const addNewExerciseHistory = createAsyncThunk<
   },
 );
 
+// export const addNewExerciseHistory = createAsyncThunk<
+//   IExerciseHistory | null,
+//   IExerciseHistory,
+//   State
+// >(
+//   "exerciseHistory/addNewExerciseHistory",
+//   async (exerciseData, { rejectWithValue, extra }) => {
+//     try {
+//       const CHUNK_SIZE = 200;
+//       const routePoints = exerciseData.routePoints || [];
+//       const needsChunking = routePoints.length > CHUNK_SIZE;
+
+//       const databaseLocalService = extra.getDatabaseService();
+
+//       if (needsChunking) {
+//         // 1. Create main record WITHOUT routePoints (API + Local)
+//         const res = await ExerciseHistoryServices.create({
+//           ...exerciseData,
+//           routePoints: [],
+//         });
+
+//         if (!res) {
+//           return rejectWithValue("No response from API");
+//         }
+
+//         // 2. Save main record locally WITHOUT routePoints
+//         if (databaseLocalService) {
+//           databaseLocalService?.exerciseHistoryLocalService?.add({
+//             ...exerciseData,
+//             routePoints: [],
+//           });
+//         }
+
+//         // 3. Upload chunks to API + append locally
+//         const chunks: (typeof routePoints)[] = [];
+//         for (let i = 0; i < routePoints.length; i += CHUNK_SIZE) {
+//           chunks.push(routePoints.slice(i, i + CHUNK_SIZE));
+//         }
+
+//         log(
+//           `[ExerciseHistory] ${routePoints.length} points → ${chunks.length} chunks`,
+//         );
+
+//         for (let i = 0; i < chunks.length; i++) {
+//           // API chunk
+//           await ExerciseHistoryServices.addRouteChunk({
+//             exerciseHistoryId: exerciseData.id,
+//             chunk: chunks[i],
+//             chunkIndex: i,
+//             totalChunks: chunks.length,
+//           });
+
+//           // Local chunk
+//           databaseLocalService?.exerciseHistoryLocalService?.addRouteChunk(
+//             exerciseData.id,
+//             chunks[i],
+//           );
+
+//           log(`[ExerciseHistory] Chunk ${i + 1}/${chunks.length} uploaded`);
+//         }
+
+//         // Return the final local record with all points
+//         return (
+//           databaseLocalService?.exerciseHistoryLocalService?.getById(
+//             exerciseData.id,
+//           ) ?? null
+//         );
+//       } else {
+//         // Small enough, send normally
+//         const res = await ExerciseHistoryServices.create(exerciseData);
+
+//         if (!res) {
+//           return rejectWithValue("No response from API");
+//         }
+
+//         if (databaseLocalService) {
+//           const localRes =
+//             databaseLocalService?.exerciseHistoryLocalService?.add(
+//               exerciseData,
+//             );
+//           return localRes ?? null;
+//         }
+//       }
+
+//       return null;
+//     } catch (error) {
+//       log("Error adding exercise history:", error);
+//       return rejectWithValue("Failed to add exercise history");
+//     }
+//   },
+// );
+
 export const clearAllExerciseHistory = createAsyncThunk<void, void, State>(
   "exerciseHistory/clearAllExerciseHistory",
   async (_, { extra }) => {

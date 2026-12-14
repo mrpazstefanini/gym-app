@@ -290,19 +290,35 @@ export default function ExerciseTab({ hook, t }: TabProps) {
           changeOnlyLocally: true,
         };
 
-        // Executa em ordem sequencial
-        await dispatch(updateExercise(updatedExercise));
-        await dispatch(addNewExerciseHistory(exerciseHistory));
-
-        // Limpa os dados GPS e aguarda a conclusão
-        const result = await dispatch(clearGpsMetricsTemp(hook.exercise.id));
-
-        // Verifica se a limpeza foi bem-sucedida
-        if (clearGpsMetricsTemp.fulfilled.match(result)) {
-          log("GPS metrics cleared successfully");
+        // 1. Save exercise and history — if any of these fail,
+        // an error is thrown and GPS data is NOT cleared
+        const updateExerciseResult = await dispatch(
+          updateExercise(updatedExercise),
+        );
+        if (updateExercise.rejected.match(updateExerciseResult)) {
+          throw new Error(t(AppMessagesEnum.EXERCISE_UPDATE_ERROR));
         }
 
-        // Busca os dados atualizados
+        const addHistoryResult = await dispatch(
+          addNewExerciseHistory(exerciseHistory),
+        );
+        if (addNewExerciseHistory.rejected.match(addHistoryResult)) {
+          throw new Error(t(AppMessagesEnum.EXERCISE_HISTORY_SAVE_ERROR));
+        }
+
+        // 2. ✅ Only clears GPS data if both dispatches succeeded
+        const clearResult = await dispatch(
+          clearGpsMetricsTemp(hook.exercise.id),
+        );
+
+        if (clearGpsMetricsTemp.fulfilled.match(clearResult)) {
+          log("GPS metrics cleared successfully");
+        } else {
+          // Non-blocking: history was saved, just log the warning
+          log("Warning: Failed to clear GPS metrics");
+        }
+
+        // 3. Fetch updated data
         await dispatch(fetchExercise());
         await dispatch(fetchExerciseHistory({ ignoreCheckState: true }));
 
@@ -311,10 +327,23 @@ export default function ExerciseTab({ hook, t }: TabProps) {
           text1: t(AppMessagesEnum.EXERCISE_COMPLETED_SUCCESS_MESSAGE),
         });
 
-        // Navega de volta após um pequeno delay
         requestAnimationFrame(() => {
           router.back();
         });
+      },
+
+      // ✅ Custom catch to show specific GPS error message
+      catch: (toast, e) => {
+        log("Error finishing exercise:", e);
+
+        toast.show({
+          type: "error",
+          text1: t(AppMessagesEnum.EXERCISE_FINISH_ERROR_TITLE),
+          text2: t(AppMessagesEnum.EXERCISE_FINISH_ERROR_GPS_DATA_PRESERVED),
+        });
+
+        // Return true = handled here, won't bubble to default error handler
+        return true;
       },
     });
   };

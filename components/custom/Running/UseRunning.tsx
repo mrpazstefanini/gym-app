@@ -22,6 +22,7 @@ import {
 import { IExercise } from "@/shared/models/IExercise";
 import { StoragesEnum } from "@/shared/enum/StoragesEnum";
 import { GOOGLE_MAPS_API_KEY } from "@/shared/constants/envConstants";
+import { optimizeRoutePoints } from "@/shared/utils/routeSimplification";
 
 export const { width, height } = Dimensions.get("window");
 
@@ -869,6 +870,14 @@ export default function useRunning(exercise?: IExercise) {
     // ✅ Pace final correto: tempo total / distância total
     const finalPace = calculateCurrentPace(finalDistance, finalElapsed);
 
+    const optimizedRoutePoints = optimizeRoutePoints(
+      routeCoordinatesRef.current,
+      {
+        epsilon: 0.00005, // ~5 meters
+        maxPoints: 500, // hard limit
+      },
+    );
+
     log("=== MÉTRICAS FINAIS ===");
     log(`Distância: ${finalDistance.toFixed(4)} km`);
     log(`Tempo: ${finalElapsed}s`);
@@ -889,7 +898,7 @@ export default function useRunning(exercise?: IExercise) {
       elapsedTime: finalElapsed,
       startLocation: initialLocation,
       endLocation: finalLocation,
-      routePoints: routeCoordinatesRef.current.map((coord) => ({
+      routePoints: optimizedRoutePoints.map((coord) => ({
         latitude: coord.latitude,
         longitude: coord.longitude,
         altitude: coord.altitude,
@@ -1216,10 +1225,16 @@ export default function useRunning(exercise?: IExercise) {
           animated: true,
         });
       } else {
-        Alert.alert(t(AppMessagesEnum.RUNNING_ROUTE_NOT_FOUND_TITLE), t(AppMessagesEnum.RUNNING_ROUTE_NOT_FOUND_BODY));
+        Alert.alert(
+          t(AppMessagesEnum.RUNNING_ROUTE_NOT_FOUND_TITLE),
+          t(AppMessagesEnum.RUNNING_ROUTE_NOT_FOUND_BODY),
+        );
       }
     } catch (e) {
-      Alert.alert(t(AppMessagesEnum.ERROR), t(AppMessagesEnum.RUNNING_ROUTE_NOT_OBTAINED));
+      Alert.alert(
+        t(AppMessagesEnum.ERROR),
+        t(AppMessagesEnum.RUNNING_ROUTE_NOT_OBTAINED),
+      );
     } finally {
       setIsLoadingDirections(false);
     }
