@@ -53,8 +53,9 @@ export default function TrainingByUserListStack() {
     (state: RootReduxState) => state.exercise,
   );
 
-  const [exercises, setExercise] = useState<IExercise[]>([]);
-  const [originalExercises, setOriginalExercises] = useState<IExercise[]>([]);
+  // ✅ Replaced local exercises/originalExercises state with a single search text
+  const [searchText, setSearchText] = useState<string>("");
+
   const { trainingByUserList, loading: loadingTrainingByUser } = useSelector(
     (state: RootReduxState) => state.trainingByUser,
   );
@@ -80,24 +81,28 @@ export default function TrainingByUserListStack() {
     [loadingTrainingByUser],
   );
 
-  const handleSearch = (e: NativeSyntheticEvent<TextInputChangeEventData>) => {
-    const text = e.nativeEvent.text;
-
-    if (text.trim() === "") {
-      setExercise(originalExercises);
-      return;
-    }
-
-    const filteredExercises = originalExercises.filter((exercise) =>
-      exercise.name.toLowerCase().includes(text.toLowerCase()),
+  // ✅ Derives exercises filtered by trainingId directly from Redux state
+  // This ensures the list reacts immediately to any Redux updates (e.g., completed: true)
+  const filteredByTraining = useMemo(() => {
+    return (
+      exerciseList?.filter((exercise: IExercise) =>
+        exercise.trainingIds.includes(trainingId as string),
+      ) ?? []
     );
+  }, [exerciseList, trainingId]);
 
-    if (filteredExercises.length === 0) {
-      setExercise([]);
-      return;
-    }
+  // ✅ Applies search filter on top of the training-filtered list
+  const exercises = useMemo(() => {
+    if (!searchText.trim()) return filteredByTraining;
 
-    setExercise(filteredExercises);
+    return filteredByTraining.filter((exercise) =>
+      exercise.name.toLowerCase().includes(searchText.toLowerCase()),
+    );
+  }, [filteredByTraining, searchText]);
+
+  // ✅ Now only stores the search text instead of manually filtering and setting state
+  const handleSearch = (e: NativeSyntheticEvent<TextInputChangeEventData>) => {
+    setSearchText(e.nativeEvent.text);
   };
 
   const onConfirmFinalizeExercises = () => {
@@ -143,7 +148,6 @@ export default function TrainingByUserListStack() {
         );
 
         if (allTrainingsMade) {
-          // await dispatch(clearTrainingsMade());
           await dispatch(clearAllTrainingsByUser());
           await dispatch(clearAllExercises());
           await dispatch(fetchTrainingByUser());
@@ -181,27 +185,12 @@ export default function TrainingByUserListStack() {
     });
   };
 
+  // ✅ Kept only the fetch on focus — no need for a second useFocusEffect
+  // since exercises are now derived via useMemo from Redux state
   useFocusEffect(
     useCallback(() => {
       dispatch(fetchExercise({ ignoreCheckState: true }));
     }, [dispatch]),
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      const filteredExercises = exerciseList?.filter((exercise: any) =>
-        exercise.trainingIds.includes(trainingId),
-      );
-
-      if (!filteredExercises) {
-        setExercise([]);
-        setOriginalExercises([]);
-        return;
-      }
-
-      setExercise(filteredExercises);
-      setOriginalExercises(filteredExercises);
-    }, []),
   );
 
   const ListWithSkeleton = useAddSkeletonListHOC({
@@ -219,14 +208,11 @@ export default function TrainingByUserListStack() {
               const sourceImage = exercise?.item?.imagePath
                 ? { uri: exercise?.item?.imagePath }
                 : require("@/assets/images/default-exercise.jpg");
-
               const isExerciseCompleted = exercise?.item?.completed || false;
-
               const centerIcon: { centerIcon: IconType } | {} =
                 isExerciseCompleted
                   ? { centerIcon: "check-circle" as const }
                   : {};
-
               return (
                 <View style={styles.cardWrapper} key={exercise.item.id}>
                   <Card
