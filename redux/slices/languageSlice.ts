@@ -42,7 +42,7 @@ export const initializeLanguage = createAsyncThunk(
 
     } catch (error) {
       // Fallback para inglês em caso de erro
-      return SupportedLanguagesEnum.EN;
+      return SupportedLanguagesEnum.PT_BR;
     }
   }
 );

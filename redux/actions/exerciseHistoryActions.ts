@@ -36,7 +36,8 @@ export const fetchExerciseHistory = createAsyncThunk<Output, Input, State>(
 
       // 1. Verificar no estado Redux
       if (!inputData?.ignoreCheckState) {
-        const listExerciseHistory = state.exerciseHistory?.listExerciseHistory ?? [];
+        const listExerciseHistory =
+          state.exerciseHistory?.listExerciseHistory ?? [];
         if (listExerciseHistory.length > 0) {
           log("exercise history found in Redux state");
           return listExerciseHistory;
@@ -97,33 +98,92 @@ export const addNewExerciseHistory = createAsyncThunk<
   "exerciseHistory/addNewExerciseHistory",
   async (exerciseData, { rejectWithValue, extra }) => {
     try {
-      //  1. Update in the API
-      const res = await ExerciseHistoryServices.create(exerciseData);
+      const CHUNK_SIZE = 200;
+      const routePoints = exerciseData.routePoints || [];
+      const needsChunking = routePoints.length > CHUNK_SIZE;
 
-      if (!res) {
-        return rejectWithValue("No response from API");
+      let createdRecord: IExerciseHistory | null = null;
+
+      if (needsChunking) {
+        // 1. Create main record WITHOUT routePoints in API
+        // ✅ ID will come from backend response, not from client
+        const res = await ExerciseHistoryServices.create({
+          ...exerciseData,
+          routePoints: [],
+        });
+
+        if (!res) {
+          return rejectWithValue("No response from API");
+        }
+
+        createdRecord = res;
+        const backendId = res.id; // ✅ Use backend generated ID for chunks
+
+        log(`[ExerciseHistory] Record created with backend ID: ${backendId}`);
+
+        // 2. Upload chunks using the backend ID
+        const chunks: (typeof routePoints)[] = [];
+        for (let i = 0; i < routePoints.length; i += CHUNK_SIZE) {
+          chunks.push(routePoints.slice(i, i + CHUNK_SIZE));
+        }
+
+        log(
+          `[ExerciseHistory] ${routePoints.length} points → ${chunks.length} chunks`,
+        );
+
+        for (let i = 0; i < chunks.length; i++) {
+          await ExerciseHistoryServices.addRouteChunk({
+            exerciseHistoryId: backendId, 
+            chunk: chunks[i],
+            chunkIndex: i,
+            totalChunks: chunks.length,
+          });
+
+          log(`[ExerciseHistory] Chunk ${i + 1}/${chunks.length} uploaded`);
+        }
+
+        // 3. Save locally with backend ID and all route points
+        const databaseLocalService = extra.getDatabaseService();
+        if (databaseLocalService) {
+          const localRecord =
+            await databaseLocalService?.exerciseHistoryLocalService?.add({
+              ...exerciseData,
+              id: backendId,
+              routePoints, // ✅ Save all optimized points locally
+            });
+
+          return localRecord ?? null;
+        }
+
+        return createdRecord;
+      } else {
+        // Small enough, send normally
+        const res = await ExerciseHistoryServices.create(exerciseData);
+
+        if (!res) {
+          return rejectWithValue("No response from API");
+        }
+
+        createdRecord = res;
+
+        // Save locally
+        const databaseLocalService = extra.getDatabaseService();
+        if (databaseLocalService) {
+          const localRecord =
+            await databaseLocalService?.exerciseHistoryLocalService?.add({
+              ...exerciseData,
+              id: res.id, // ✅ Sync local ID with backend ID
+            });
+
+          return localRecord ?? null;
+        }
+
+        return createdRecord;
       }
-
-      // 2. Update in the local database
-      const databaseLocalService = extra.getDatabaseService();
-
-      if (databaseLocalService) {
-        const res =
-          await databaseLocalService?.exerciseHistoryLocalService?.add(
-            exerciseData,
-          );
-
-        return res ?? null;
-      }
-
-      return null;
-
-      // 3. Return the updated exercise
-      // log("Exercise updated successfully:", res);
-      // return res;
     } catch (error) {
-      log("Error updating exercise:", error);
-      return rejectWithValue("Failed to update exercise");
+      log("Error adding exercise history:", error);
+      // ✅ Re-throw so rejected.match() works in onFinishExercise
+      return rejectWithValue("Failed to add exercise history");
     }
   },
 );
